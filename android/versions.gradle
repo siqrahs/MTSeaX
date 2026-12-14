@@ -1,0 +1,28 @@
+// Version definitions for the MTSeaX project
+
+ext {
+    // Android
+    minSdkVersion = 24
+    compileSdkVersion = 34
+    targetSdkVersion = 34
+    ndkVersion = "26.1.10909125"
+
+    // React Native
+    reactNativeVersion = "0.73.6"
+    hermesVersion = "0.73.6"
+
+    // Kotlin
+    kotlinVersion = "1.9.20"
+
+    // AndroidX
+    androidxCoreVersion = "1.12.0"
+    androidxActivityVersion = "1.8.2"
+    androidxFragmentVersion = "1.6.2"
+    androidxSwipeRefreshLayoutVersion = "1.1.0"
+    materialVersion = "1.11.0"
+
+    // Testing
+    junitVersion = "4.13.2"
+    androidxJunitVersion = "1.1.5"
+    espressoVersion = "3.5.1"
+}

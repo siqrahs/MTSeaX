@@ -16,14 +16,14 @@ def enableSeparateBuildPerCPUArchitecture = false
 def enableProguardInReleaseBuilds = false
 
 android {
-    ndkVersion rootProject.ext.ndkVersion
+    ndkVersion ndkVersion
 
-    compileSdkVersion rootProject.ext.compileSdkVersion
+    compileSdkVersion compileSdkVersion
 
     defaultConfig {
         applicationId "com.mtseax"
-        minSdkVersion rootProject.ext.minSdkVersion
-        targetSdkVersion rootProject.ext.targetSdkVersion
+        minSdkVersion minSdkVersion
+        targetSdkVersion targetSdkVersion
         versionCode 1
         versionName "1.0"
         buildConfigField "boolean", "IS_NEW_ARCHITECTURE_ENABLED", "true"
@@ -31,7 +31,7 @@ android {
         externalNativeBuild {
             cmake {
                 arguments "-DANDROID_ABI=${getAbis()}",
-                         "-DANDROID_PLATFORM=android-${rootProject.ext.minSdkVersion}"
+                         "-DANDROID_PLATFORM=android-${minSdkVersion}"
             }
         }
     }

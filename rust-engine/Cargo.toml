@@ -2,18 +2,56 @@
 name = "mtseax_engine"
 version = "0.1.0"
 edition = "2021"
+description = "MTSeaX Virus Analysis Engine - Rust core for VirusTotal integration, risk analysis, and variant detection"
 
 [lib]
 name = "mtseax_engine"
 crate-type = ["cdylib", "staticlib"]
 
 [dependencies]
-jni = { version = "0.21", features = ["auto-initialize"] }
+# HTTP client for VirusTotal API
+reqwest = { version = "0.12", features = ["json", "rustls-tls", "multipart", "stream", "gzip"] }
+
+# Serialization
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-lazy_static = "1.4"
-log = "0.4"
+serde_bytes = "0.11"
+
+# Async runtime
+tokio = { version = "1.0", features = ["full", "macros", "rt-multi-thread"] }
+
+# Error handling
+thiserror = "1.0"
+
+# Time handling
+chrono = { version = "0.4", features = ["serde"] }
+
+# UUID for request IDs
+uuid = { version = "1.0", features = ["serde", "v4", "fast-rng"] }
+
+# Base64 encoding
+base64 = { version = "0.22", features = ["std"] }
+
+# Hashing
+sha2 = "0.10"
+hex = "0.4"
+
+# Crypto for API key encryption
+ring = "0.17"
+zeroize = "1.0"
+
+# Android logging
 android_logger = "0.16"
+log = "0.4"
+
+# JNI bindings for Android
+jni = { version = "0.21", features = ["auto-initialize"] }
+
+# Lazy static for global state
+once_cell = "1.19"
+
+# Random for UUID
+getrandom = { version = "0.2", features = ["js"] }
 
 [target.'cfg(target_os = "android")'.dependencies]
 ndk = "0.5"
@@ -25,3 +63,7 @@ opt-level = "z"
 panic = "abort"
 strip = true
 codegen-units = 1
+
+[profile.dev]
+opt-level = 0
+debug = true

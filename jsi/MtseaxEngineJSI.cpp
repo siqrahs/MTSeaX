@@ -9,6 +9,7 @@ extern "C" {
   const char* mtseax_compute(const char* request_json);
   const char* mtseax_get_info();
   bool mtseax_shutdown();
+  void mtseax_free_string(char* ptr);
 }
 
 namespace mtseax {

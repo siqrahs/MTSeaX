@@ -45,6 +45,43 @@ jobs:
           ls -la $ANDROID_HOME/ndk/
           ls -la $ANDROID_HOME/cmake/
 
+      - name: Install OpenSSL for Android cross-compilation
+        run: |
+          # Install OpenSSL for cross-compilation (required by openssl-sys crate)
+          sudo apt-get update && sudo apt-get install -y \
+            libssl-dev \
+            pkg-config \
+            libclang-dev
+
+          # Set up OpenSSL for Android targets using NDK's OpenSSL
+          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "27*" | head -1)
+          if [ -z "$NDK_PATH" ]; then
+            NDK_PATH="$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}"
+          fi
+          export ANDROID_NDK_HOME=$NDK_PATH
+
+          # Find OpenSSL in NDK
+          OPENSSL_DIR=$(find $NDK_PATH -name "openssl" -type d | grep -E "include|lib" | head -1 | xargs dirname)
+          if [ -z "$OPENSSL_DIR" ]; then
+            # Fallback: use system OpenSSL for host, NDK will provide for target
+            OPENSSL_DIR="/usr"
+          fi
+
+          export OPENSSL_DIR=$OPENSSL_DIR
+          export OPENSSL_INCLUDE_DIR=$OPENSSL_DIR/include
+          export OPENSSL_LIB_DIR=$OPENSSL_DIR/lib
+
+          # For cross-compilation, we need to tell pkg-config where to find Android OpenSSL
+          # Create a pkg-config wrapper for cross-compilation
+          cat > /tmp/pkg-config-android << 'EOF'
+          #!/bin/bash
+          export PKG_CONFIG_SYSROOT_DIR=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot
+          export PKG_CONFIG_LIBDIR=$PKG_CONFIG_SYSROOT_DIR/usr/lib/pkgconfig:$PKG_CONFIG_SYSROOT_DIR/usr/share/pkgconfig
+          exec pkg-config "$@"
+          EOF
+          chmod +x /tmp/pkg-config-android
+          export PKG_CONFIG=/tmp/pkg-config-android
+
       - name: Cache Cargo
         uses: actions/cache@v4
         with:
@@ -60,13 +97,28 @@ jobs:
         working-directory: rust-engine
         run: |
           # Find the actual NDK path
-          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
+          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "27*" | head -1)
           if [ -z "$NDK_PATH" ]; then
             NDK_PATH="$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}"
           fi
           export ANDROID_NDK_HOME=$NDK_PATH
           export PATH=$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
-          
+
+          # Set up OpenSSL for cross-compilation
+          export OPENSSL_DIR=/usr
+          export OPENSSL_INCLUDE_DIR=/usr/include
+          export OPENSSL_LIB_DIR=/usr/lib/x86_64-linux-gnu
+
+          # Create pkg-config wrapper for Android cross-compilation
+          cat > /tmp/pkg-config-android << 'EOF'
+          #!/bin/bash
+          export PKG_CONFIG_SYSROOT_DIR=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/sysroot
+          export PKG_CONFIG_LIBDIR=$PKG_CONFIG_SYSROOT_DIR/usr/lib/pkgconfig:$PKG_CONFIG_SYSROOT_DIR/usr/share/pkgconfig
+          exec pkg-config "$@"
+          EOF
+          chmod +x /tmp/pkg-config-android
+          export PKG_CONFIG=/tmp/pkg-config-android
+
           echo "Using NDK at: $ANDROID_NDK_HOME"
           
           for target in aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android; do
@@ -162,7 +214,7 @@ jobs:
       - name: Build Debug APK
         working-directory: android
         run: |
-          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
+          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "27*" | head -1)
           if [ -z "$NDK_PATH" ]; then
             NDK_PATH="$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}"
           fi
@@ -181,7 +233,7 @@ jobs:
       - name: Build Release APK
         working-directory: android
         run: |
-          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
+          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "27*" | head -1)
           if [ -z "$NDK_PATH" ]; then
             NDK_PATH="$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}"
           fi

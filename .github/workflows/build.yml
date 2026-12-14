@@ -35,6 +35,13 @@ jobs:
           ndk-version: r26c
           cmake-version: 3.22.1
           cmdline-tools-version: latest
+          # Don't install platform tools - we'll do it manually
+          install: false
+
+      - name: Install SDK Platforms & Build Tools
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-24" "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
 
       - name: Accept Android SDK Licenses
         run: |
@@ -124,6 +131,12 @@ jobs:
           ndk-version: r26c
           cmake-version: 3.22.1
           cmdline-tools-version: latest
+          install: false
+
+      - name: Install SDK Platforms & Build Tools
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
 
       - name: Accept Android SDK Licenses
         run: |

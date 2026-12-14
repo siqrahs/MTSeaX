@@ -11,6 +11,8 @@ env:
   RUST_VERSION: "1.79.0"
   NODE_VERSION: "20"
   JAVA_VERSION: "17"
+  ANDROID_SDK_ROOT: "/usr/local/lib/android/sdk"
+  ANDROID_NDK_VERSION: "26.1.10909125"
 
 jobs:
   build-rust:
@@ -28,24 +30,20 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           targets: aarch64-linux-android, armv7-linux-androideabi, i686-linux-android, x86_64-linux-android
 
-      - name: Install Android SDK & NDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 24
-          ndk-version: r26c
-          cmake-version: 3.22.1
-          cmdline-tools-version: latest
-          # Don't install platform tools - we'll do it manually
-          install: false
-
-      - name: Install SDK Platforms & Build Tools
+      - name: Setup Android SDK (manual)
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-24" "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
-
-      - name: Accept Android SDK Licenses
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          # Use the pre-installed Android SDK on GitHub runners
+          export ANDROID_SDK_ROOT="/usr/local/lib/android/sdk"
+          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          
+          # Install required SDK packages using cmdline-tools
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-24" "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;${{ env.ANDROID_NDK_VERSION }}" "cmake;3.22.1" || true
+          
+          # Verify installations
+          ls -la $ANDROID_HOME/platforms/
+          ls -la $ANDROID_HOME/ndk/
+          ls -la $ANDROID_HOME/cmake/
 
       - name: Cache Cargo
         uses: actions/cache@v4
@@ -64,7 +62,7 @@ jobs:
           # Find the actual NDK path
           NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
           if [ -z "$NDK_PATH" ]; then
-            NDK_PATH="$ANDROID_HOME/ndk/26.1.10909125"
+            NDK_PATH="$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}"
           fi
           export ANDROID_NDK_HOME=$NDK_PATH
           export PATH=$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
@@ -124,23 +122,18 @@ jobs:
           distribution: 'temurin'
           java-version: ${{ env.JAVA_VERSION }}
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 34
-          ndk-version: r26c
-          cmake-version: 3.22.1
-          cmdline-tools-version: latest
-          install: false
-
-      - name: Install SDK Platforms & Build Tools
+      - name: Setup Android SDK (manual)
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
-          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" || true
-
-      - name: Accept Android SDK Licenses
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          export ANDROID_SDK_ROOT="/usr/local/lib/android/sdk"
+          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          
+          # Install required SDK packages
+          echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "ndk;${{ env.ANDROID_NDK_VERSION }}" "cmake;3.22.1" || true
+          
+          # Verify
+          ls -la $ANDROID_HOME/platforms/
+          ls -la $ANDROID_HOME/ndk/
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -171,9 +164,10 @@ jobs:
         run: |
           NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
           if [ -z "$NDK_PATH" ]; then
-            NDK_PATH="$ANDROID_HOME/ndk/26.1.10909125"
+            NDK_PATH="$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}"
           fi
           export ANDROID_NDK_HOME=$NDK_PATH
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
           echo "Using NDK at: $ANDROID_NDK_HOME"
           ./gradlew assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx4g"
 
@@ -189,9 +183,10 @@ jobs:
         run: |
           NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
           if [ -z "$NDK_PATH" ]; then
-            NDK_PATH="$ANDROID_HOME/ndk/26.1.10909125"
+            NDK_PATH="$ANDROID_HOME/ndk/${{ env.ANDROID_NDK_VERSION }}"
           fi
           export ANDROID_NDK_HOME=$NDK_PATH
+          export ANDROID_SDK_ROOT=$ANDROID_HOME
           echo "Using NDK at: $ANDROID_NDK_HOME"
           ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g"
 

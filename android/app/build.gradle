@@ -1,0 +1,145 @@
+apply plugin: "com.android.application"
+apply plugin: "com.facebook.react"
+apply plugin: "org.jetbrains.kotlin.android"
+
+import com.android.build.OutputFile
+
+project.ext.react = [
+    enableHermes: true,
+    hermesCommand: "$rootDir/../node_modules/.bin/hermes",
+    composeEnabled: false,
+]
+
+def jscFlavor = 'org.webkit:android-jsc:+'
+
+def enableSeparateBuildPerCPUArchitecture = false
+def enableProguardInReleaseBuilds = false
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+
+    compileSdkVersion rootProject.ext.compileSdkVersion
+
+    defaultConfig {
+        applicationId "com.mtseax"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+        buildConfigField "boolean", "IS_NEW_ARCHITECTURE_ENABLED", "true"
+        
+        externalNativeBuild {
+            cmake {
+                arguments "-DANDROID_ABI=${getAbis()}",
+                         "-DANDROID_PLATFORM=android-${rootProject.ext.minSdkVersion}"
+            }
+        }
+    }
+
+    splits {
+        abi {
+            reset()
+            enable enableSeparateBuildPerCPUArchitecture
+            universalApk false
+            include "arm64-v8a", "armeabi-v7a", "x86", "x86_64"
+        }
+    }
+
+    signingConfigs {
+        debug {
+            storeFile file('debug.keystore')
+            storePassword 'android'
+            keyAlias 'androiddebugkey'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.debug
+        }
+        release {
+            signingConfig signingConfigs.debug
+            minifyEnabled enableProguardInReleaseBuilds
+            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+        }
+    }
+
+    packagingOptions {
+        pickFirst "**/libc++_shared.so"
+        pickFirst "**/libjsi.so"
+        pickFirst "**/libhermes.so"
+    }
+
+    externalNativeBuild {
+        cmake {
+            path "src/main/cpp/CMakeLists.txt"
+            version "3.10.2"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    kotlinOptions {
+        jvmTarget = "1.8"
+    }
+}
+
+def getAbis() {
+    def abis = []
+    if (project.hasProperty('abiFilters')) {
+        abis = project.property('abiFilters').split(',')
+    } else {
+        abis = ["arm64-v8a", "armeabi-v7a", "x86", "x86_64"]
+    }
+    return abis.join(',')
+}
+
+dependencies {
+    implementation("com.facebook.react:react-native")
+    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    implementation("com.facebook.soloader:soloader:0.10.5")
+    
+    // JSI
+    implementation project(':ReactAndroid')
+}
+
+if (enableHermes) {
+    def hermesPath = "../../node_modules/hermes-engine/android/";
+    def debugHermes = "${hermesPath}hermes-debug.aar"
+    def releaseHermes = "${hermesPath}hermes-release.aar"
+    if (file(debugHermes).exists()) {
+        debugImplementation(files(debugHermes))
+    } else {
+        debugImplementation("com.facebook.react:hermes-engine:+")
+    }
+    if (file(releaseHermes).exists()) {
+        releaseImplementation(files(releaseHermes))
+    } else {
+        releaseImplementation("com.facebook.react:hermes-engine:+")
+    }
+} else {
+    implementation jscFlavor
+}
+
+// Copy Rust library
+task copyRustLibs(type: Copy) {
+    def archs = ['arm64-v8a', 'armeabi-v7a', 'x86', 'x86_64']
+    archs.each { arch ->
+        from "../../rust-engine/target/${arch}/release/libmtseax_engine.so"
+        into "src/main/jniLibs/${arch}"
+        rename "libmtseax_engine.so", "libmtseax_engine.so"
+    }
+}
+
+tasks.whenTaskAdded { task ->
+    if (task.name.startsWith('merge') && task.name.endsWith('JniLibFolders')) {
+        task.dependsOn copyRustLibs
+    }
+}
+
+apply from: file("../../node_modules/@react-native-community/cli-platform-android/native_modules.gradle")
+applyNativeModulesAppBuildGradle(project)

@@ -28,12 +28,17 @@ jobs:
           toolchain: ${{ env.RUST_VERSION }}
           targets: aarch64-linux-android, armv7-linux-androideabi, i686-linux-android, x86_64-linux-android
 
-      - name: Install Android NDK
+      - name: Install Android SDK & NDK
         uses: android-actions/setup-android@v3
         with:
           api-level: 24
           ndk-version: r26c
           cmake-version: 3.22.1
+          cmdline-tools-version: latest
+
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Cache Cargo
         uses: actions/cache@v4
@@ -49,8 +54,15 @@ jobs:
       - name: Build Rust library for Android
         working-directory: rust-engine
         run: |
-          export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125
-          export PATH=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
+          # Find the actual NDK path
+          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
+          if [ -z "$NDK_PATH" ]; then
+            NDK_PATH="$ANDROID_HOME/ndk/26.1.10909125"
+          fi
+          export ANDROID_NDK_HOME=$NDK_PATH
+          export PATH=$NDK_PATH/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH
+          
+          echo "Using NDK at: $ANDROID_NDK_HOME"
           
           for target in aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android; do
             cargo build --release --target $target
@@ -111,6 +123,11 @@ jobs:
           api-level: 34
           ndk-version: r26c
           cmake-version: 3.22.1
+          cmdline-tools-version: latest
+
+      - name: Accept Android SDK Licenses
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Cache Gradle
         uses: actions/cache@v4
@@ -139,7 +156,12 @@ jobs:
       - name: Build Debug APK
         working-directory: android
         run: |
-          export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125
+          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
+          if [ -z "$NDK_PATH" ]; then
+            NDK_PATH="$ANDROID_HOME/ndk/26.1.10909125"
+          fi
+          export ANDROID_NDK_HOME=$NDK_PATH
+          echo "Using NDK at: $ANDROID_NDK_HOME"
           ./gradlew assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx4g"
 
       - name: Upload Debug APK
@@ -152,7 +174,12 @@ jobs:
       - name: Build Release APK
         working-directory: android
         run: |
-          export ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125
+          NDK_PATH=$(find $ANDROID_HOME/ndk -maxdepth 1 -type d -name "26*" | head -1)
+          if [ -z "$NDK_PATH" ]; then
+            NDK_PATH="$ANDROID_HOME/ndk/26.1.10909125"
+          fi
+          export ANDROID_NDK_HOME=$NDK_PATH
+          echo "Using NDK at: $ANDROID_NDK_HOME"
           ./gradlew assembleRelease --no-daemon -Dorg.gradle.jvmargs="-Xmx4g"
 
       - name: Upload Release APK

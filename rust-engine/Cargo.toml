@@ -41,7 +41,7 @@ ring = "0.17"
 zeroize = "1.0"
 
 # Android logging
-android_logger = "0.16"
+android_logger = "0.15"
 log = "0.4"
 
 # JNI bindings for Android
